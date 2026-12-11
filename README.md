@@ -12,7 +12,7 @@ python3 diskview.py /            # scan a whole disk (Windows: python diskview.p
 ```
 
 It scans the folder, then opens a page in your browser listing its contents from biggest to
-smallest. Click a folder to go into it, and use ↑ to go back up. Press Ctrl+C in the terminal to quit.
+smallest. Click a folder to go into it, and use ↑ to go back up. The top bar shows how much of the disk is used and how much is still free. Press Ctrl+C in the terminal to quit.
 
 ## How it works
 

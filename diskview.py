@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -51,7 +52,8 @@ def listing(sizes, path):
     items.sort(key=lambda i: i["size"], reverse=True)
     up = os.path.dirname(path)
     return {"path": path, "size": sizes[path], "parent": up if up != path and up in sizes else None,
-            "items": items[:MAX_ITEMS], "hidden": max(0, len(items) - MAX_ITEMS)}
+            "items": items[:MAX_ITEMS], "hidden": max(0, len(items) - MAX_ITEMS),
+            "disk": shutil.disk_usage(path)._asdict()}  # read live, so free space stays current
 
 
 def human(n):
@@ -125,6 +127,9 @@ PAGE = """<!doctype html>
   #path { font-family: ui-monospace, monospace; word-break: break-all; flex: 1; }
   #total { font-weight: 600; white-space: nowrap; }
   #up { font-size: 16px; padding: 4px 12px; }
+  #disk { padding: 8px 16px 0; color: #bbb; }
+  #diskbar { height: 8px; margin-top: 6px; border-radius: 4px; background: #2a2a2a; overflow: hidden; }
+  #diskbar div { height: 100%; background: #c9853a; }
   main { padding: 8px 16px; }
   .row { display: grid; grid-template-columns: 7em 4em 1fr; gap: 12px; width: 100%;
          padding: 4px 8px; margin: 2px 0; border: 0; border-radius: 4px; color: inherit;
@@ -139,6 +144,7 @@ PAGE = """<!doctype html>
   <button id="up" title="Parent folder" aria-label="Parent folder">&uarr;</button>
   <span id="path"></span><span id="total"></span>
 </header>
+<section id="disk"><span id="disktext"></span><div id="diskbar"><div></div></div></section>
 <main id="list"></main>
 <script>
 const fmt = b => { const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
@@ -152,6 +158,10 @@ async function show(path) {
   const d = await r.json();
   document.getElementById("path").textContent = d.path;
   document.getElementById("total").textContent = fmt(d.size);
+  const k = d.disk, used = k.total - k.free;  // free = space you can still write (excludes reserved blocks)
+  document.getElementById("disktext").textContent =
+    `Disk: ${fmt(used)} used of ${fmt(k.total)} \u2014 ${fmt(k.free)} free (${(k.free / k.total * 100).toFixed(1)}%)`;
+  document.querySelector("#diskbar div").style.width = (used / k.total * 100) + "%";
   const up = document.getElementById("up");
   up.disabled = !d.parent;
   up.onclick = () => show(d.parent);

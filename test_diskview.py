@@ -32,6 +32,8 @@ class DiskviewTest(unittest.TestCase):
                          [("a", 150, True), ("z", 10, False)])
         self.assertIsNone(d["parent"])
         self.assertEqual(listing(self.sizes, self.a)["parent"], self.root)
+        self.assertGreater(d["disk"]["total"], 0)
+        self.assertLessEqual(d["disk"]["free"], d["disk"]["total"])
 
     def test_cannot_open_unscanned_paths(self):
         for path in (os.path.dirname(self.root), os.path.join(self.root, ".."), "/etc"):
